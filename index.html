@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐰 Тренажёр Чтения Стихов</title>
+    <style>
+        /* --- Общие настройки и добрый мультяшный стиль --- */
+        :root {
+            --bg-color: #FFF9E5;
+            --card-bg: #FFFFFF;
+            --primary: #FF9A8B;
+            --secondary: #FFD3B6;
+            --accent: #A8E6CF;
+            --text-main: #4A4A4A;
+            --text-light: #7A7A7A;
+            --shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            background-image: radial-gradient(#FFE4B5 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .container {
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            border: 3px dashed var(--secondary);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-top: 0;
+            font-size: 28px;
+        }
+
+        /* --- Блок со стихотворением --- */
+        .poem-box {
+            background: #FFFDF7;
+            border: 2px solid var(--accent);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.03);
+        }
+
+        .poem-title {
+            color: var(--primary);
+            margin: 0 0 10px 0;
+            font-size: 20px;
+            text-align: center;
+        }
+
+        .poem-text {
+            font-size: 18px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            text-align: center;
+            margin: 0;
+            color: var(--text-main);
+        }
+
+        /* --- Кнопки --- */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 25px;
+        }
+
+        button {
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: bold;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            color: white;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            background: #E0E0E0 !important;
+            color: #999 !important;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-poem { background: linear-gradient(135deg, #FF9A8B, #FF6A88); }
+        .btn-record { background: linear-gradient(135deg, #FF512F, #DD2476); }
+        .btn-stop { background: linear-gradient(135deg, #4B79A1, #283E51); }
+        .btn-play { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        .btn-download { background: linear-gradient(135deg, #F2994A, #F2C94C); }
+
+        /* --- Статус и индикатор записи --- */
+        .status-bar {
+            text-align: center;
+            font-size: 16px;
+            color: var(--text-light);
+            margin-top: 15px;
+            min-height: 24px;
+            font-weight: bold;
+        }
+
+        .recording-active {
+            color: #DD2476;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Скрываем стандартный аудио-плеер, чтобы не ломать дизайн */
+        #audio-playback {
+            display: none;
+        }
+        
+        .hint {
+            font-size: 12px;
+            color: #999;
+            text-align: center;
+            margin-top: 20px;
+            font-family: sans-serif;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🐰 Тренажёр Чтения Стихов 🥕</h1>
+    
+    <!-- Окно со стихотворением -->
+    <div class="poem-box">
+        <h2 id="poem-title" class="poem-title">Нажми на кнопку ниже!</h2>
+        <p id="poem-text" class="poem-text">Здесь появится случайное стихотворение русских классиков. Читай выразительно, как настоящий артист!</p>
+    </div>
+
+    <!-- Кнопка для стихотворения -->
+    <div class="controls">
+        <button id="btn-random" class="btn-poem">📜 Случайное стихотворение</button>
+    </div>
+
+    <!-- Блок управления записью -->
+    <div class="controls">
+        <button id="btn-record" class="btn-record">🔴 Включить запись</button>
+        <button id="btn-stop" class="btn-stop" disabled>⏹️ Остановить</button>
+        <button id="btn-play" class="btn-play" disabled>▶️ Прослушать</button>
+        <button id="btn-download" class="btn-download" disabled>💾 Скачать</button>
+    </div>
+
+    <!-- Статус и скрытый аудио-элемент -->
+    <div id="status" class="status-bar">Готов к работе! 🎙️</div>
+    <audio id="audio-playback"></audio>
+
+    <p class="hint">* Если браузер не дает доступ к микрофону, открой файл через Live Server в VS Code.</p>
+</div>
+
+<script>
+    // --- 1. База стихотворений ---
+    const poems = [
+        {
+            title: "А.С. Пушкин — «Няне» (фрагмент)",
+            text: "Подруга дней моих суровых,\nГолубка дряхлая моя!\nОдна в глуши лесов сосновых\nДавно, давно ты ждешь меня."
+        },
+        {
+            title: "М.Ю. Лермонтов — «Парус» (фрагмент)",
+            text: "Белеет парус одинокой\nВ тумане моря голубом!..\nЧто ищет он в стране далекой?\nЧто кинул он в краю родном?.."
+        },
+        {
+            title: "Ф.И. Тютчев — «Чародейкою Зимою»",
+            text: "Чародейкою Зимою\nОколдован, лес стоит —\nИ под снежной бахромою,\nНеподвижною, немою,\nЧудной жизнью он блестит."
+        },
+        {
+            title: "А.А. Фет — «Кот поёт...»",
+            text: "Кот поёт, глаза прищуря,\nМальчик дремлет на ковре,\nНа дворе играет буря,\nВетер воет на крыльце."
+        },
+        {
+            title: "А.Л. Барто — «Вороватая сорока»",
+            text: "Вороватая сорока\nПолетела к нам в сад.\nА в саду, между строк,\nКрасный маковый цвет.\n\nОна села на грядку,\nПоклевала цветы,\nА потом улетела\nВ синеву высоты."
+        }
+    ];
+
+    // --- 2. Элементы интерфейса ---
+    const btnRandom = document.getElementById('btn-random');
+    const poemTitle = document.getElementById('poem-title');
+    const poemText = document.getElementById('poem-text');
+    
+    const btnRecord = document.getElementById('btn-record');
+    const btnStop = document.getElementById('btn-stop');
+    const btnPlay = document.getElementById('btn-play');
+    const btnDownload = document.getElementById('btn-download');
+    const statusText = document.getElementById('status');
+    const audioPlayback = document.getElementById('audio-playback');
+
+    let mediaRecorder;
+    let audioChunks = [];
+    let audioBlob;
+    let audioUrl;
+    let currentStream;
+
+    // --- 3. Логика стихотворений ---
+    btnRandom.addEventListener('click', () => {
+        // Выбираем случайное стихотворение
+        const randomIndex = Math.floor(Math.random() * poems.length);
+        const poem = poems[randomIndex];
+        
+        poemTitle.textContent = poem.title;
+        poemText.textContent = poem.text;
+        
+        // Небольшая анимация появления
+        poemText.style.opacity = '0';
+        setTimeout(() => {
+            poemText.style.transition = 'opacity 0.5s';
+            poemText.style.opacity = '1';
+        }, 50);
+    });
+
+    // --- 4. Логика записи аудио ---
+    btnRecord.addEventListener('click', async () => {
+        try {
+            // Запрашиваем доступ к микрофону
+            currentStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            
+            // Настраиваем рекордер (формат WebM)
+            mediaRecorder = new MediaRecorder(currentStream, { mimeType: 'audio/webm' });
+            audioChunks = [];
+
+            // Собираем кусочки аудио
+            mediaRecorder.ondataavailable = (event) => {
+                audioChunks.push(event.data);
+            };
+
+            // Когда запись остановлена
+            mediaRecorder.onstop = () => {
+                // Создаем готовый файл WebM
+                audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                
+                // Освобождаем память от старой записи, если она была
+                if (audioUrl) URL.revokeObjectURL(audioUrl);
+                audioUrl = URL.createObjectURL(audioBlob);
+                
+                audioPlayback.src = audioUrl;
+                
+                // Останавливаем микрофон
+                currentStream.getTracks().forEach(track => track.stop());
+
+                // Активируем кнопки
+                btnPlay.disabled = false;
+                btnDownload.disabled = false;
+                statusText.textContent = "✅ Запись готова! Можешь послушать или скачать.";
+                statusText.classList.remove('recording-active');
+            };
+
+            // Начинаем запись
+            mediaRecorder.start();
+            
+            // Меняем состояние кнопок и статуса
+            btnRecord.disabled = true;
+            btnStop.disabled = false;
+            btnPlay.disabled = true;
+            btnDownload.disabled = true;
+            
+            statusText.textContent = "🔴 Идет запись... Читай выразительно!";
+            statusText.classList.add('recording-active');
+
+        } catch (err) {
+            statusText.textContent = "❌ Ошибка: разреши доступ к микрофону или открой через Live Server!";
+            statusText.classList.remove('recording-active');
+            console.error("Ошибка микрофона:", err);
+        }
+    });
+
+    btnStop.addEventListener('click', () => {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            mediaRecorder.stop();
+            btnRecord.disabled = false;
+            btnStop.disabled = true;
+        }
+    });
+
+    // --- 5. Логика воспроизведения ---
+    btnPlay.addEventListener('click', () => {
+        if (audioPlayback.paused) {
+            audioPlayback.play();
+            btnPlay.textContent = "⏸️ Пауза";
+        } else {
+            audioPlayback.pause();
+            btnPlay.textContent = "▶️ Прослушать";
+        }
+    });
+
+    // Возвращаем текст кнопки, когда аудио закончилось
+    audioPlayback.addEventListener('ended', () => {
+        btnPlay.textContent = "▶️ Прослушать";
+    });
+
+    // --- 6. Логика скачивания ---
+    btnDownload.addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = audioUrl;
+        // Называем файл красиво
+        a.download = 'Мое_стихотворение.webm'; 
+        a.click();
+    });
+</script>
+
+</body>
+</html>
